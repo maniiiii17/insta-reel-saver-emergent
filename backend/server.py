@@ -14,7 +14,7 @@ import aiohttp
 import aiofiles
 import zipfile
 import io
-from instagram_scraper import InstagramScraper
+from instagram_scraper_rapidapi import InstagramScraperRapidAPI
 
 
 ROOT_DIR = Path(__file__).parent
@@ -31,8 +31,8 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-# Initialize Instagram scraper
-scraper = InstagramScraper()
+# Initialize Instagram scraper with RapidAPI
+scraper = InstagramScraperRapidAPI()
 
 # Create temp directory for downloads
 TEMP_DIR = ROOT_DIR / 'temp_downloads'
