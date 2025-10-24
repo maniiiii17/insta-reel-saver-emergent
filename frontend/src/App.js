@@ -381,8 +381,20 @@ function Home() {
       {/* Footer */}
       <footer className="max-w-4xl mx-auto px-4 py-6 text-center text-sm text-gray-500">
         <p>Made with ❤️ for downloading public Instagram content</p>
+        <p className="mt-2 text-xs">Install this app on your phone to share directly from Instagram!</p>
       </footer>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/share" element={<ShareHandler />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 
