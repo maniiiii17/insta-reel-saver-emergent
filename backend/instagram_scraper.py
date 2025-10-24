@@ -109,6 +109,7 @@ class InstagramScraper:
         
         return None
     
+    
     async def fetch_post_data(self, url: str) -> Dict:
         """Fetch Instagram post data from URL"""
         clean_url = self.clean_url(url)
@@ -119,12 +120,27 @@ class InstagramScraper:
         
         logger.info(f"Fetching data for shortcode: {shortcode}")
         
-        # Configure client session with auto-decompression
-        connector = aiohttp.TCPConnector(force_close=True)
-        async with aiohttp.ClientSession(connector=connector) as session:
-            try:
-                # Fetch the page HTML with auto-decompression enabled
-                async with session.get(clean_url, headers=self.headers, timeout=15, auto_decompress=True) as response:
+        # Try oEmbed first (fastest, most reliable for public posts)
+        oembed_data = await self.fetch_via_oembed(clean_url)
+        if oembed_data:
+            # oEmbed gives us limited data, so we construct a basic response
+            return {
+                'type': 'unknown',  # Can't determine from oEmbed alone
+                'media': [],  # oEmbed doesn't provide media URLs directly
+                'thumbnail': oembed_data.get('thumbnail_url', ''),
+                'caption': '',
+                'author': oembed_data.get('author_name', ''),
+                'oembed_only': True,  # Flag to indicate limited data
+                'shortcode': shortcode
+            }
+        
+        # Try embed page
+        embed_data = await self.fetch_via_embed_page(clean_url)
+        if embed_data:
+            return self._parse_embed_data(embed_data, shortcode)
+        
+        # If all methods fail, return error
+        raise Exception("Unable to extract Instagram data. Instagram may be blocking requests or the post is private.")
                     if response.status != 200:
                         raise Exception(f"Failed to fetch Instagram page. Status: {response.status}")
                     
