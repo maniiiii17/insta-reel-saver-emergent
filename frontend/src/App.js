@@ -1,19 +1,58 @@
 import { useState, useEffect } from 'react';
 import '@/App.css';
 import axios from 'axios';
-import { Download, Loader2, Image as ImageIcon, Video, Package, ExternalLink, AlertCircle } from 'lucide-react';
+import { Download, Loader2, Image as ImageIcon, Video, Package, AlertCircle, CheckCircle } from 'lucide-react';
+import { BrowserRouter, Routes, Route, useNavigate, useSearchParams } from 'react-router-dom';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-function App() {
+// Share Target Handler Component
+function ShareHandler() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    const sharedUrl = searchParams.get('url') || searchParams.get('text') || searchParams.get('title');
+    if (sharedUrl && sharedUrl.includes('instagram.com')) {
+      // Navigate to home with the URL
+      navigate(`/?shared=${encodeURIComponent(sharedUrl)}`);
+    } else {
+      navigate('/');
+    }
+  }, [navigate, searchParams]);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-orange-50 flex items-center justify-center">
+      <div className="text-center">
+        <Loader2 className="w-12 h-12 animate-spin text-purple-600 mx-auto mb-4" />
+        <p className="text-gray-600">Processing shared content...</p>
+      </div>
+    </div>
+  );
+}
+
+// Main Home Component
+function Home() {
+  const [searchParams] = useSearchParams();
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
   const [downloading, setDownloading] = useState({});
+  const [installPrompt, setInstallPrompt] = useState(null);
 
-  // Register Service Worker and handle Share Target
+  // Handle shared URL from Instagram
+  useEffect(() => {
+    const sharedUrl = searchParams.get('shared');
+    if (sharedUrl) {
+      setUrl(decodeURIComponent(sharedUrl));
+      // Clear URL params
+      window.history.replaceState({}, document.title, '/');
+    }
+  }, [searchParams]);
+
+  // Register Service Worker
   useEffect(() => {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker
@@ -24,27 +63,26 @@ function App() {
         .catch((error) => {
           console.log('Service Worker registration failed:', error);
         });
-
-      // Listen for messages from service worker (share target)
-      navigator.serviceWorker.addEventListener('message', (event) => {
-        if (event.data && event.data.type === 'SHARED_URL') {
-          const sharedUrl = event.data.url;
-          if (sharedUrl && sharedUrl.includes('instagram.com')) {
-            setUrl(sharedUrl);
-          }
-        }
-      });
     }
 
-    // Handle share target via URL params
-    const urlParams = new URLSearchParams(window.location.search);
-    const sharedUrl = urlParams.get('url') || urlParams.get('text');
-    if (sharedUrl && sharedUrl.includes('instagram.com')) {
-      setUrl(sharedUrl);
-      // Clean URL
-      window.history.replaceState({}, document.title, '/');
-    }
+    // Handle PWA install prompt
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    });
   }, []);
+
+  const handleInstallPWA = async () => {
+    if (!installPrompt) return;
+
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    
+    if (outcome === 'accepted') {
+      console.log('PWA installed');
+    }
+    setInstallPrompt(null);
+  };
 
   const handleExtract = async (e) => {
     e.preventDefault();
