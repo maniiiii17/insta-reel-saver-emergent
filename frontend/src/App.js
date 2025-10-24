@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import '@/App.css';
 import axios from 'axios';
 import { Download, Loader2, Image as ImageIcon, Video, Package, ExternalLink, AlertCircle } from 'lucide-react';
@@ -12,6 +12,39 @@ function App() {
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
   const [downloading, setDownloading] = useState({});
+
+  // Register Service Worker and handle Share Target
+  useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .register('/service-worker.js')
+        .then((registration) => {
+          console.log('Service Worker registered:', registration);
+        })
+        .catch((error) => {
+          console.log('Service Worker registration failed:', error);
+        });
+
+      // Listen for messages from service worker (share target)
+      navigator.serviceWorker.addEventListener('message', (event) => {
+        if (event.data && event.data.type === 'SHARED_URL') {
+          const sharedUrl = event.data.url;
+          if (sharedUrl && sharedUrl.includes('instagram.com')) {
+            setUrl(sharedUrl);
+          }
+        }
+      });
+    }
+
+    // Handle share target via URL params
+    const urlParams = new URLSearchParams(window.location.search);
+    const sharedUrl = urlParams.get('url') || urlParams.get('text');
+    if (sharedUrl && sharedUrl.includes('instagram.com')) {
+      setUrl(sharedUrl);
+      // Clean URL
+      window.history.replaceState({}, document.title, '/');
+    }
+  }, []);
 
   const handleExtract = async (e) => {
     e.preventDefault();
