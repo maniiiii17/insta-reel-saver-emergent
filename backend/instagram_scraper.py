@@ -2,28 +2,24 @@ import aiohttp
 import re
 import json
 from typing import Dict, List, Optional
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, quote
 import logging
 
 logger = logging.getLogger(__name__)
 
 
 class InstagramScraper:
-    """In-house Instagram scraper for public reels and posts"""
+    """In-house Instagram scraper using oEmbed API and fallback scraping"""
     
     def __init__(self):
+        self.oembed_url = "https://graph.facebook.com/v21.0/instagram_oembed"
         self.headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
             'Accept-Language': 'en-US,en;q=0.5',
-            'Accept-Encoding': 'gzip, deflate',  # Removed 'br' (brotli) to avoid decompression issues
+            'Accept-Encoding': 'gzip, deflate',
             'DNT': '1',
             'Connection': 'keep-alive',
-            'Upgrade-Insecure-Requests': '1',
-            'Sec-Fetch-Dest': 'document',
-            'Sec-Fetch-Mode': 'navigate',
-            'Sec-Fetch-Site': 'none',
-            'Cache-Control': 'max-age=0',
         }
     
     def clean_url(self, url: str) -> str:
@@ -57,6 +53,59 @@ class InstagramScraper:
             match = re.search(pattern, url)
             if match:
                 return match.group(1)
+        
+        return None
+    
+    async def fetch_via_oembed(self, url: str) -> Optional[Dict]:
+        """Try to fetch post data via Instagram's oEmbed API"""
+        try:
+            params = {
+                'url': url,
+                'access_token': 'test',  # oEmbed might work without token
+                'fields': 'thumbnail_url,author_name,provider_url'
+            }
+            
+            async with aiohttp.ClientSession() as session:
+                async with session.get(self.oembed_url, params=params, timeout=10) as response:
+                    if response.status == 200:
+                        data = await response.json()
+                        logger.info("Successfully fetched via oEmbed")
+                        return data
+        except Exception as e:
+            logger.warning(f"oEmbed fetch failed: {e}")
+        
+        return None
+    
+    async def fetch_via_embed_page(self, url: str) -> Optional[Dict]:
+        """Fetch data via Instagram's embed page"""
+        try:
+            # Instagram's embed endpoint
+            embed_url = f"{url.rstrip('/')}embed/"
+            
+            async with aiohttp.ClientSession() as session:
+                async with session.get(embed_url, headers=self.headers, timeout=15) as response:
+                    if response.status == 200:
+                        html = await response.text()
+                        
+                        # Look for JSON data in script tags
+                        json_pattern = r'window\.__additionalDataLoaded\([^,]+,({.*?})\);'
+                        matches = re.findall(json_pattern, html, re.DOTALL)
+                        
+                        if matches:
+                            try:
+                                data = json.loads(matches[0])
+                                logger.info("Successfully extracted from embed page")
+                                return data
+                            except json.JSONDecodeError:
+                                pass
+                        
+                        # Alternative: look for data-media-id or other attributes
+                        media_id_match = re.search(r'data-media-id="(\d+)"', html)
+                        if media_id_match:
+                            return {'media_id': media_id_match.group(1)}
+                            
+        except Exception as e:
+            logger.warning(f"Embed page fetch failed: {e}")
         
         return None
     
