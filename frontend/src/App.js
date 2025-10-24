@@ -190,6 +190,18 @@ function Home() {
                 <p className="text-xs text-gray-500">Download Instagram Reels & Posts</p>
               </div>
             </div>
+            
+            {/* Install PWA Button */}
+            {installPrompt && (
+              <button
+                onClick={handleInstallPWA}
+                className="bg-purple-500 hover:bg-purple-600 text-white px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center space-x-1"
+                data-testid="install-pwa-button"
+              >
+                <Download className="w-4 h-4" />
+                <span>Install App</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
