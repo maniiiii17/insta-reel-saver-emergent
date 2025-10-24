@@ -70,10 +70,12 @@ class InstagramScraper:
         
         logger.info(f"Fetching data for shortcode: {shortcode}")
         
-        async with aiohttp.ClientSession() as session:
+        # Configure client session with auto-decompression
+        connector = aiohttp.TCPConnector(force_close=True)
+        async with aiohttp.ClientSession(connector=connector) as session:
             try:
-                # Fetch the page HTML
-                async with session.get(clean_url, headers=self.headers, timeout=15) as response:
+                # Fetch the page HTML with auto-decompression enabled
+                async with session.get(clean_url, headers=self.headers, timeout=15, auto_decompress=True) as response:
                     if response.status != 200:
                         raise Exception(f"Failed to fetch Instagram page. Status: {response.status}")
                     
