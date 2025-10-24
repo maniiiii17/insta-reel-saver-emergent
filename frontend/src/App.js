@@ -100,7 +100,14 @@ function Home() {
       const response = await axios.post(`${API}/extract`, { url });
       setResult(response.data);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to extract media. Please check the URL and try again.');
+      const errorMessage = err.response?.data?.detail || 'Failed to extract media. Please check the URL and try again.';
+      
+      // Check if it's an API key configuration error
+      if (errorMessage.includes('RapidAPI key not configured') || errorMessage.includes('API key')) {
+        setError('⚙️ Configuration Required: Please add your RapidAPI key to the backend .env file. See README for instructions.');
+      } else {
+        setError(errorMessage);
+      }
     } finally {
       setLoading(false);
     }
