@@ -2,10 +2,29 @@
 
 A Progressive Web App (PWA) for downloading Instagram Reels and Posts with carousel support.
 
+## ⚡ Quick Start
+
+1. **Add RapidAPI Key** (Required for Instagram data extraction)
+   - See [RAPIDAPI_SETUP.md](/app/RAPIDAPI_SETUP.md) for detailed instructions
+   - Add your key to `/app/backend/.env`:
+     ```env
+     RAPIDAPI_KEY="your_key_here"
+     ```
+
+2. **Restart Backend**
+   ```bash
+   sudo supervisorctl restart backend
+   ```
+
+3. **Start Using**
+   - Open: https://code-comfort-zone.preview.emergentagent.com/
+   - Paste any Instagram Reel/Post URL
+   - Download media!
+
 ## Features
 
 ✅ **URL Cleaning** - Automatically removes tracking parameters (igsh, utm_*, etc.)
-✅ **In-House Scraper** - Custom Instagram scraping engine (no third-party dependencies)
+✅ **RapidAPI Integration** - Reliable Instagram data extraction
 ✅ **Carousel Support** - Download all images/videos from carousel posts
 ✅ **Individual Downloads** - Download each media item separately
 ✅ **Batch Download** - Download all media as a ZIP file
@@ -15,9 +34,9 @@ A Progressive Web App (PWA) for downloading Instagram Reels and Posts with carou
 
 ## Tech Stack
 
-- **Backend**: FastAPI (Python) + MongoDB
+- **Backend**: FastAPI (Python) + MongoDB + RapidAPI
 - **Frontend**: React + Tailwind CSS + shadcn/ui components
-- **Scraping**: Custom in-house solution using aiohttp + BeautifulSoup4
+- **Data Source**: RapidAPI Instagram endpoints
 - **PWA**: Service Worker + Web App Manifest + Share Target API
 
 ## How to Use
@@ -36,6 +55,17 @@ A Progressive Web App (PWA) for downloading Instagram Reels and Posts with carou
    - Tap Share → Select "InstaReels Saver"
    - The app will open with the URL pre-filled
 
+## Important Notes
+
+### Why RapidAPI?
+Instagram actively blocks web scraping. RapidAPI provides:
+- ✅ Reliable, legal access to Instagram data
+- ✅ No bot detection issues
+- ✅ Consistent API structure
+- ✅ 100+ free requests/month
+
+See [RAPIDAPI_SETUP.md](/app/RAPIDAPI_SETUP.md) for setup instructions.
+
 ## Testing
 
 ### Test Backend API
@@ -48,15 +78,6 @@ curl -X POST http://localhost:8001/api/extract \
   -H "Content-Type: application/json" \
   -d '{"url": "https://www.instagram.com/reel/SHORTCODE/"}'
 ```
-
-## Important Notes
-
-### Instagram Scraping Limitations
-Instagram actively prevents automated scraping. If the scraper fails, the app includes:
-1. Automatic retries
-2. CDN URL fallback for direct downloads
-
-**If issues persist**, RapidAPI integration can be added as documented in the code.
 
 ---
 
